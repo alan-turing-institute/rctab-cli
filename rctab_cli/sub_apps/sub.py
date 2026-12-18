@@ -235,8 +235,9 @@ def resolve_subscription_id(
 
 @subscription_app.command()
 def add(
-    subscription_id: Optional[UUID] = None,
-    subscription_name: Optional[str] = None,
+    subscription_id: UUID = typer.Option(
+        ..., help="Subscription id", prompt="Subscription id"
+    ),
     persistent: bool = typer.Option(
         False, "--persistent", help="Set subscription to have no budget cap"
     ),
@@ -262,8 +263,11 @@ def add(
     ),
     skip_check: bool = typer.Option(False, "-y", help="Dont ask for confirmation"),
 ) -> None:
-    """Add an existing subscription to the billing system and add funds."""
-    subscription_id = resolve_subscription_id(subscription_id, subscription_name)
+    """Add an existing subscription to the billing system and add funds.
+
+    Unlike the other subscription commands, this takes only an ID: the
+    subscription is not yet known to RCTab, so it cannot be looked up by name.
+    """
     if not skip_check:
         query = typer.style("Summary:\n", fg=typer.colors.RED)
         info = (
