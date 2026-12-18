@@ -200,39 +200,42 @@ def test_summary_defaults() -> None:
         mock_echo.assert_called_once_with(mock_dumps.return_value)
 
 
-def test_add_subscription_name() -> None:
-    """Test add command resolves subscription name."""
+def test_add_interactive() -> None:
+    """Test add command prompts for everything, including the subscription id."""
     with (
-        patch("rctab_cli.sub_apps.sub.get_subscription_id_by_name") as mock_lookup,
         patch("rctab_cli.sub_apps.sub.add_subscription") as mock_sub,
         patch("rctab_cli.sub_apps.sub.set_the_persistence") as mock_persist,
         patch("rctab_cli.sub_apps.sub.create_approval") as mock_approve,
     ):
-        mock_lookup.return_value = UUID(int=1)
         result = runner.invoke(
             cli.app,
-            [
-                "sub",
-                "add",
-                "--subscription-name",
-                "my-subscription",
-                "--date-to",
-                "2020-02-01",
-                "--amount",
-                "10",
-                "--ticket",
-                "TICKET",
-                "--allocate",
-                "-y",
-            ],
+            ["sub", "add"],
+            input="\n".join(
+                [
+                    str(UUID(int=1)),  # Subscription id
+                    "TICKET",  # Helpdesk ticket reference
+                    "10",  # How much to approve
+                    "y",  # Allocate the full amount
+                    "2020-02-01",  # Allocation valid to
+                    "y",  # Confirm summary
+                ]
+            )
+            + "\n",
         )
         if result.exit_code != 0:
             raise ExitCodeException(result)
 
-        mock_lookup.assert_called_once_with("my-subscription")
+        assert "Subscription id:" in result.output
         mock_sub.assert_called_once_with(UUID(int=1))
         mock_persist.assert_called_once_with(UUID(int=1), always_on=False)
-        mock_approve.assert_called_once()
+        mock_approve.assert_called_once_with(
+            UUID(int=1),
+            "TICKET",
+            10.0,
+            True,
+            date.today().isoformat(),
+            "2020-02-01",
+        )
 
 
 def test_set_persistence_subscription_name() -> None:
