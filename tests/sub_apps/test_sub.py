@@ -155,14 +155,16 @@ def test_summary() -> None:
     ):
         mock_response = MagicMock(spec=requests.Response)
         mock_response.status_code = 200
-        mock_response.json.return_value = [{"role_assignments": []}]
+        mock_response.json.return_value = [
+            {"role_assignments": [], "total_cost": 78.18015651709896}
+        ]
         mock_get.return_value = mock_response
 
         sub.summary(subscription_id=UUID(int=1), show_rbac=True)
 
         # Expect role assignments to be included.
         mock_dumps.assert_called_once_with(
-            [{"role_assignments": []}], indent=4, sort_keys=True
+            [{"role_assignments": [], "total_cost": 78.18}], indent=4, sort_keys=True
         )
         mock_echo.assert_called_once_with(mock_dumps.return_value)
 
@@ -179,7 +181,11 @@ def test_summary_defaults() -> None:
     ):
         mock_response = MagicMock(spec=requests.Response)
         mock_response.status_code = 200
-        mock_response.json.return_value = [{"role_assignments": []}]
+        mock_response.json.return_value = [
+            {"role_assignments": [], "total_cost": 0.129},
+            {"role_assignments": [], "total_cost": None},
+            {"role_assignments": []},
+        ]
         mock_get.return_value = mock_response
 
         # More complicated invocation needed to test default params.
@@ -196,7 +202,9 @@ def test_summary_defaults() -> None:
             raise ExitCodeException(result)
 
         # Expect role assignments to have been removed.
-        mock_dumps.assert_called_once_with([{}], indent=4, sort_keys=True)
+        mock_dumps.assert_called_once_with(
+            [{"total_cost": 0.13}, {"total_cost": None}, {}], indent=4, sort_keys=True
+        )
         mock_echo.assert_called_once_with(mock_dumps.return_value)
 
 
