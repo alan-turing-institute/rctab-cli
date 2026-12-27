@@ -190,14 +190,24 @@ $ rctab sub cost-recovery --month 2022-02
 
 These must be run in order and should be run exactly once for each previous month (you can start on any month before the earliest Finance entry start date).
 
-If you need to modify a Finance entry, you can list the entries for a subscription with
+To find the ID of a Finance entry, list the entries for the subscription.
 
 ```bash
-$ rctab sub finance list --subscription-id  000-000-000-001
-[{...'id': 59}]
+rctab sub finance list --subscription-id {SUBSCRIPTION_ID}
 ```
 
-where we see that our subscription has one Finance entry with an ID of 59.
+`finance list` prints a JSON array. Here is an example with only the ID shown.
+
+```json
+[
+    {
+        "id": 59
+    }
+]
+```
+
+To see the full entry as a JSON object, run `rctab sub finance get --finance-id 59`.
+
 We can then use this Finance ID to update the Finance entry, as long as it would not conflict with cost already recovered:
 
 ```bash

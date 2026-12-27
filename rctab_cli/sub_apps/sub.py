@@ -496,7 +496,7 @@ def finance_get(
 ) -> None:
     """Get a finance row from the database."""
     result = get_finance(finance_id)
-    typer.echo(result)
+    typer.echo(json.dumps(result, indent=4, sort_keys=True))
 
 
 class SubscriptionIdMismatch(Exception):
@@ -611,7 +611,7 @@ def finance_list(
         auth=BearerAuth(state.get_access_token()),
     )
     raise_for_status(resp)
-    typer.echo(resp.json())
+    typer.echo(json.dumps(resp.json(), indent=4, sort_keys=True))
 
 
 @subscription_app.command()
