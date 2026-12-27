@@ -1,3 +1,4 @@
+import json
 from unittest.mock import patch
 from uuid import UUID
 
@@ -140,9 +141,10 @@ def test_finance_get() -> None:
         patch("rctab_cli.sub_apps.sub.state") as mock_state,
         patch("requests.get") as mock_get,
         patch("rctab_cli.sub_apps.sub.raise_for_status") as mock_raise_for_status,
-        patch("typer.echo") as mock_echo,
     ):
         mock_url.return_value = "fake.url"
+        record = {"ticket": None, "id": 1}
+        mock_get.return_value.json.return_value = record
 
         # More complicated invocation needed to test default params.
         result = runner.invoke(
@@ -161,7 +163,8 @@ def test_finance_get() -> None:
         mock_auth.assert_called_once_with(mock_state.get_access_token.return_value)
         mock_url.assert_called_once_with("accounting/finances")
         mock_raise_for_status.assert_called_once_with(mock_get.return_value)
-        mock_echo.assert_called_once_with(mock_get.return_value.json.return_value)
+        assert json.loads(result.stdout) == record
+        assert '\n    "id": 1' in result.stdout
 
 
 def test_finance_update() -> None:
@@ -347,9 +350,10 @@ def test_finance_list() -> None:
         patch("rctab_cli.sub_apps.sub.state") as mock_state,
         patch("requests.get") as mock_get,
         patch("rctab_cli.sub_apps.sub.raise_for_status") as mock_raise_for_status,
-        patch("typer.echo") as mock_echo,
     ):
         mock_url.return_value = "fake.url"
+        records = [{"id": 1, "ticket": "O'Brien"}, {"id": 2, "ticket": None}]
+        mock_get.return_value.json.return_value = records
 
         # More complicated invocation needed to test default params.
         result = runner.invoke(
@@ -374,7 +378,8 @@ def test_finance_list() -> None:
         mock_auth.assert_called_once_with(mock_state.get_access_token.return_value)
         mock_url.assert_called_once_with("accounting/finance")
         mock_raise_for_status.assert_called_once_with(mock_get.return_value)
-        mock_echo.assert_called_once_with(mock_get.return_value.json.return_value)
+        assert json.loads(result.stdout) == records
+        assert "\n    {" in result.stdout
 
 
 def test_finance_delete() -> None:
@@ -516,10 +521,10 @@ def test_finance_list_subscription_name() -> None:
         patch("rctab_cli.sub_apps.sub.state") as mock_state,
         patch("requests.get") as mock_get,
         patch("rctab_cli.sub_apps.sub.raise_for_status"),
-        patch("typer.echo"),
     ):
         mock_lookup.return_value = UUID(int=1)
         mock_url.return_value = "fake.url"
+        mock_get.return_value.json.return_value = []
         result = runner.invoke(
             app,
             [
@@ -540,6 +545,7 @@ def test_finance_list_subscription_name() -> None:
             auth=mock_auth.return_value,
         )
         mock_auth.assert_called_once_with(mock_state.get_access_token.return_value)
+        assert json.loads(result.stdout) == []
 
 
 def test_finance_delete_subscription_name() -> None:
