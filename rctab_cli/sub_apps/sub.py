@@ -416,9 +416,11 @@ def summary(
     raise_for_status(resp)
 
     summaries = resp.json()
-    if not show_rbac:
-        for item in summaries:
+    for item in summaries:
+        if not show_rbac:
             item.pop("role_assignments")
+        if isinstance(item.get("total_cost"), float):
+            item["total_cost"] = round(item["total_cost"], 2)
 
     typer.echo(json.dumps(summaries, indent=4, sort_keys=True))
 
