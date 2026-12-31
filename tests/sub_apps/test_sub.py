@@ -2,6 +2,7 @@ from datetime import date
 from unittest.mock import MagicMock, patch
 from uuid import UUID
 
+import pytest
 import requests
 from typer.testing import CliRunner
 
@@ -86,6 +87,42 @@ def test_add_defaults() -> None:
             True,
             date.today().isoformat(),
             "2020-02-01",
+        )
+
+
+def test_add_existing_subscription_continues(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A subscription imported in the meantime still needs its funding steps."""
+    subscription_id = UUID(int=1)
+    with (
+        patch("rctab_cli.sub_apps.sub.create_url"),
+        patch("rctab_cli.sub_apps.sub.state"),
+        patch("rctab_cli.sub_apps.sub.requests.post") as mock_post,
+        patch("rctab_cli.sub_apps.sub.set_the_persistence") as mock_persist,
+        patch("rctab_cli.sub_apps.sub.create_approval") as mock_approve,
+    ):
+        mock_post.return_value.status_code = 409
+        mock_post.return_value.json.return_value = {"message": "Duplicate record"}
+
+        sub.add(
+            subscription_id=subscription_id,
+            persistent=False,
+            ticket="TICKET",
+            amount=10,
+            allocate=True,
+            date_from="2020-01-01",
+            date_to="2020-02-01",
+            skip_check=True,
+        )
+
+        output = capsys.readouterr().out
+        assert "Subscription already exists" in output
+        assert "Continuing" in output
+        assert "Duplicate record" not in output
+        mock_persist.assert_called_once_with(subscription_id, always_on=False)
+        mock_approve.assert_called_once_with(
+            subscription_id, "TICKET", 10, True, "2020-01-01", "2020-02-01"
         )
 
 

@@ -73,7 +73,9 @@ def add_subscription(subscription_id: UUID) -> None:
     )
 
     if resp.status_code == 409:
-        typer.echo(resp.json())
+        typer.echo(
+            "Subscription already exists. Continuing with persistence and approval."
+        )
         return
 
     raise_for_status(resp)
